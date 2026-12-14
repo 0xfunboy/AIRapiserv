@@ -8,11 +8,17 @@
 
 # AIRapiserv
 
-AIRapiserv is the market-data gateway consumed by AIRTrack. It exposes a stable REST/WebSocket interface while orchestrating multiple providers, normalising events and persisting them in three specialised databases.
+AIRapiserv normalises price, trade and candle data from multiple providers for [AIRTrack](https://github.com/0xfunboy/AIRTrack) and other market dashboards. Clients use the same market identifier for both historical REST queries and live WebSocket subscriptions.
 
-## Quick start (beginner friendly)
+## Follow one market
 
-These steps are written for people with zero devops experience. Copy/paste in order.
+1. Resolve a symbol with `GET /v1/resolve?symbol=BTC&marketType=spot`. Keep the returned `marketId`.
+2. Use that ID with `GET /v1/price` for the latest quote or `GET /v1/ohlcv` for historical candles. For example, `interval=1m&limit=60` requests up to 60 one-minute candles.
+3. Subscribe to `ticker`, `trades` or `candles` on `/v1/ws`. For candles, `interval` sets the candle duration and `intervalMs` sets how often the server sends updates.
+
+See the [API guide](docs/API.md) for message examples and the AIRTrack migration table. The [REST handlers](packages/api/src/routes/v1.ts) and [WebSocket gateway](packages/api/src/ws/gateway.ts) share the same [market service](packages/api/src/services/marketService.ts).
+
+## Quick start
 
 ### 1) Prerequisites
 
@@ -121,9 +127,9 @@ Additional documentation lives in `docs/`:
 - WebSocket connectors (Binance, Bybit, OKX, Coinbase, Bitfinex) + throttled REST fallback (CoinGecko, CryptoCompare)
 - Rolling candles 1s/5s/1m with dual storage (ClickHouse + Postgres)
 - REST/WS API exposing the AIRTrack contract
-- WebGUI (dashboard/status/tokens/markets/charts/compare/admin) con backfill e quick-actions
+- WebGUI (dashboard/status/tokens/markets/charts/compare/admin) with backfill and quick actions
 - Operational docs for AIRTrack compatibility
-- Token catalog aggregation (CoinGecko/CoinMarketCap/CryptoCompare/DexScreener/DEXTools/Codex) con budget giornalieri e refresh 30m + refresh manuale
+- Token catalog aggregation (CoinGecko/CoinMarketCap/CryptoCompare/DexScreener/DEXTools/Codex) with daily budgets, a 30-minute refresh cycle and manual refresh
 
 ### Setup wizard (local or external DBs)
 
@@ -135,8 +141,6 @@ Additional documentation lives in `docs/`:
 - writes the `.env` file and prints the next steps (e.g. `pnpm db:migrate`, `pnpm dev`);
 - if requested, installs and starts Redis/ClickHouse/Postgres through `sudo apt-get install`, enables systemd units, configures ClickHouse auth and creates the Postgres role/database with the provided credentials;
 - runs reachability checks and highlights actionable tips when a service is down.
-
-With these safeguards AIRapiserv can be handed to customers that have zero operational experience.
 
 ### Token catalog refresh
 
